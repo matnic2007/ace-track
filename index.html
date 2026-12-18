@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<!-- The page itself may not open any network connection: customer data can't leave the iPad. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; manifest-src 'self'; worker-src 'self'">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ace Track">
+<meta name="theme-color" content="#1d2430">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+<title>Ace Track</title>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 100 100" aria-hidden="true">
+      <defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3d58f"/><stop offset="1" stop-color="#b8903f"/></linearGradient></defs>
+      <path fill="url(#gold)" d="M50 4C38 22 8 38 8 60c0 13 10 22 22 22 7 0 12-3 16-7-2 9-6 15-13 21h34c-7-6-11-12-13-21 4 4 9 7 16 7 12 0 22-9 22-22C92 38 62 22 50 4z"/>
+      <text x="50" y="64" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" fill="#1d2430">ACE</text>
+    </svg>
+    <div class="brand-text"><span class="brand-name">Ace Track</span><span class="brand-sub">AML payout log · AGLC</span></div>
+  </div>
+  <div class="day">
+    <div id="dayLabel" class="day-label"></div>
+    <div id="wipeLabel" class="wipe-label"></div>
+  </div>
+  <div id="netStatus" class="net"></div>
+</header>
+
+<div id="closedBanner" class="banner" hidden></div>
+
+<form class="toolbar" id="searchForm" role="search" autocomplete="off">
+  <input id="search" type="search" placeholder="Type the customer's name…" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go">
+  <button type="button" id="clearSearch" class="btn ghost" hidden>Clear</button>
+  <div class="seg" id="sortSeg" role="group" aria-label="Sort">
+    <button type="button" data-sort="recent" class="on">Recent</button>
+    <button type="button" data-sort="az">A–Z</button>
+  </div>
+  <div class="seg" id="viewSeg" role="group" aria-label="Size">
+    <button type="button" data-view="tiles" class="on">Small</button>
+    <button type="button" data-view="cards">Large</button>
+  </div>
+  <button type="button" id="newPatronBtn" class="btn primary">+ New customer</button>
+</form>
+
+<div class="legend-row">
+  <div class="chips" id="legend"></div>
+  <div class="legend-right">
+    <span id="dayTotals" class="muted"></span>
+    <button type="button" id="activityBtn" class="btn ghost small">Today's full list</button>
+  </div>
+</div>
+
+<main id="patronList" class="grid tiles"></main>
+<div id="emptyState" class="empty" hidden>
+  <p class="empty-title">Nothing has been written down yet today</p>
+</div>
+
+<!-- Add a payout -->
+<dialog id="logDialog" class="sheet">
+  <div class="sheet-body">
+    <div class="sheet-head">
+      <div>
+        <div class="eyebrow">Add a payout for</div>
+        <h2 id="logName"></h2>
+        <div id="logNote" class="muted"></div>
+      </div>
+      <div id="logLevel"></div>
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+    </div>
+    <div class="step-row">
+      <span class="step-label">1. What kind?</span>
+      <div class="seg type-seg" id="typeSeg" role="group" aria-label="Payout type">
+        <button type="button" data-type="jackpot" class="on">Jackpot</button>
+        <button type="button" data-type="tito">TITO</button>
+        <button type="button" data-type="cashcall">Cash call</button>
+      </div>
+    </div>
+    <div class="log-layout">
+      <div class="log-left">
+        <button type="button" class="readout" id="machineField">
+          <span class="readout-label"><span class="n">2.</span> Machine #</span>
+          <span class="readout-value" id="logMachine">—</span>
+        </button>
+        <div id="timeBlock" class="time-block">
+          <div class="time-row">
+            <button type="button" class="readout" id="timeField">
+              <span class="readout-label"><span class="n" id="timeNum">3.</span> <span id="timeLabel">Time won</span></span>
+              <span class="readout-value" id="logTime">—</span>
+            </button>
+            <div class="seg ampm" id="ampmSeg" role="group" aria-label="AM or PM">
+              <button type="button" data-mer="AM">AM</button>
+              <button type="button" data-mer="PM">PM</button>
+            </div>
+          </div>
+          <div class="time-hint">Type the exact time, hour and minutes — e.g. 9 4 5 for 9:45</div>
+        </div>
+        <button type="button" class="readout big" id="amountField">
+          <span class="readout-label"><span class="n" id="amountNum">4.</span> Amount</span>
+          <span class="readout-value" id="logAmount">$0</span>
+        </button>
+        <div class="projection">
+          <div><span class="muted">Today so far</span><b id="logBefore">$0</b></div>
+          <div><span class="muted">New total</span><b id="logAfter">$0</b></div>
+        </div>
+        <div id="logWarn" class="log-warn" hidden></div>
+      </div>
+      <div class="keypad" id="keypad">
+        <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
+        <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
+        <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
+        <button type="button" data-key=".">.</button><button type="button" data-key="0">0</button><button type="button" data-key="back" aria-label="Delete">⌫</button>
+        <button type="button" id="logSubmit" class="btn primary log-submit">Save</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- New / edit customer -->
+<dialog id="patronDialog" class="sheet narrow">
+  <form class="sheet-body" id="patronForm" autocomplete="off">
+    <div class="sheet-head">
+      <h2 id="patronTitle">New customer</h2>
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+    </div>
+    <label class="field">
+      <span>Customer's name</span>
+      <input id="patronName" type="text" required autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next">
+    </label>
+    <label class="field">
+      <span>Description <i class="muted">(optional — helps tell two people apart)</i></span>
+      <input id="patronNote" type="text" autocorrect="off" spellcheck="false" placeholder="e.g. red jacket, player card ending 4471" enterkeyhint="done">
+    </label>
+    <div id="patronDup" class="log-warn" hidden></div>
+    <button type="submit" id="patronSubmit" class="btn primary wide">Next: add the payout</button>
+  </form>
+</dialog>
+
+<!-- Customer screen -->
+<dialog id="detailDialog" class="sheet narrow">
+  <div class="sheet-body">
+    <div class="sheet-head">
+      <div>
+        <div class="eyebrow">Customer</div>
+        <h2 id="detailName"></h2>
+        <div id="detailNote" class="muted"></div>
+      </div>
+      <button type="button" class="btn ghost small" data-close>Close</button>
+    </div>
+    <div id="detailSummary"></div>
+    <button type="button" id="detailLog" class="btn primary wide">+ Add payout</button>
+    <div class="list-head"><span>Today's payouts</span><span id="detailCount"></span></div>
+    <ul id="detailEntries" class="entries"></ul>
+    <div class="sheet-foot">
+      <button type="button" id="detailEdit" class="link">Fix name</button>
+      <button type="button" id="detailRemove" class="link danger">Remove customer</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- G sign-off -->
+<dialog id="gggDialog" class="sheet narrow">
+  <form class="sheet-body" id="gggForm" autocomplete="off">
+    <div class="sheet-head">
+      <div>
+        <div class="eyebrow">Manager sign-off</div>
+        <h2 id="gggName"></h2>
+        <div id="gggSub" class="muted"></div>
+      </div>
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+    </div>
+    <div class="step-row stacked">
+      <span class="step-label">Tick each G being signed off — one, two or all three</span>
+      <div class="checks" id="gggChecks"></div>
+    </div>
+    <button type="submit" id="gggSubmit" class="btn wide" disabled>Save</button>
+  </form>
+</dialog>
+
+<!-- Whole-day list -->
+<dialog id="activityDialog" class="sheet narrow">
+  <div class="sheet-body">
+    <div class="sheet-head">
+      <div>
+        <h2>Today's full list</h2>
+        <div id="activitySub" class="muted"></div>
+      </div>
+      <button type="button" class="btn ghost" data-close>Close</button>
+    </div>
+    <ul id="activityEntries" class="entries"></ul>
+    <div class="row-actions">
+      <button type="button" id="eraseNow" class="btn danger-ghost">Erase everything now</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Alerts -->
+<dialog id="alertDialog" class="sheet narrow alert">
+  <div class="sheet-body">
+    <div class="alert-icon">!</div>
+    <h2 id="alertTitle"></h2>
+    <p id="alertText"></p>
+    <button type="button" id="alertPrimary" class="btn primary wide">OK</button>
+    <button type="button" id="alertSecondary" class="btn ghost wide" hidden>Later</button>
+  </div>
+</dialog>
+
+<!-- Generic confirm -->
+<dialog id="confirmDialog" class="sheet narrow">
+  <div class="sheet-body">
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmText" class="muted"></p>
+    <div class="row-actions">
+      <button type="button" id="confirmCancel" class="btn ghost">Cancel</button>
+      <button type="button" id="confirmOk" class="btn danger">Confirm</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden>
+  <span id="toastText"></span>
+  <button type="button" id="toastUndo" class="toast-undo" hidden>Undo</button>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
