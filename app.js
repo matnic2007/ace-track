@@ -799,18 +799,6 @@ $('#detailSummary').addEventListener('click', async e => {
 $('#detailEntries').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (b) deleteEntry(b.dataset.del); });
 $('#activityEntries').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (b) deleteEntry(b.dataset.del); });
 
-$('#eraseNow').addEventListener('click', async () => {
-  const ok = await confirmBox('Erase everything now?',
-    `Every customer and payout on this iPad will be deleted now instead of at ${CONFIG.dayEndHour}:00 AM. This can't be undone.`, 'Erase everything');
-  if (!ok) return;
-  eraseStorage();
-  state = emptyState();
-  save();
-  $('#activityDialog').close();
-  render();
-  toast('All customer records erased.');
-});
-
 // Close buttons and tapping the dimmed backdrop close a sheet.
 document.querySelectorAll('dialog').forEach(d => {
   d.addEventListener('click', e => {
@@ -821,6 +809,8 @@ document.querySelectorAll('dialog').forEach(d => {
 window.addEventListener('online', renderHeader);
 window.addEventListener('offline', renderHeader);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !checkRollover()) render(); });
+window.addEventListener('pageshow', () => { if (!checkRollover()) render(); });
+window.addEventListener('focus', checkRollover);
 setInterval(() => { if (!checkRollover()) renderHeader(); }, 15000);
 
 /* ---------- offline install ---------- */

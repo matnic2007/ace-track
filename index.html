@@ -11,7 +11,12 @@
 <meta name="apple-mobile-web-app-title" content="Ace Track">
 <meta name="theme-color" content="#1d2430">
 <link rel="manifest" href="manifest.webmanifest">
+<!-- Home-screen icons: iPhone 180/120, iPad 167/152. Redraw with tools/make-icons.sh -->
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png">
+<link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+<link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="app.css">
 <title>Ace Track</title>
@@ -195,9 +200,6 @@
       <button type="button" class="btn ghost" data-close>Close</button>
     </div>
     <ul id="activityEntries" class="entries"></ul>
-    <div class="row-actions">
-      <button type="button" id="eraseNow" class="btn danger-ghost">Erase everything now</button>
-    </div>
   </div>
 </dialog>
 

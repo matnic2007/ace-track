@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!-- Home-screen icon source. tools/make-icons.sh screenshots this at each size.
+     ?pad=1 draws a smaller spade (for Android "maskable" icons that get cropped to a circle). -->
+<html><head><meta charset="utf-8"><style>
+  html, body { margin: 0; padding: 0; background: #1d2430; overflow: hidden; }
+  svg { display: block; width: 100vw; height: 100vh; }
+</style></head><body>
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#2e394b"/><stop offset="1" stop-color="#151b25"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6dc9c"/><stop offset=".55" stop-color="#e2bb6c"/><stop offset="1" stop-color="#b48a3a"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000" flood-opacity=".45"/>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g id="mark" transform="translate(512 520) scale(6.9) translate(-50 -50)">
+    <path filter="url(#shadow)" fill="url(#gold)" d="M50 4C38 22 8 38 8 60c0 13 10 22 22 22 7 0 12-3 16-7-2 9-6 15-13 21h34c-7-6-11-12-13-21 4 4 9 7 16 7 12 0 22-9 22-22C92 38 62 22 50 4z"/>
+    <path fill="url(#shine)" d="M50 4C38 22 8 38 8 60c0 13 10 22 22 22 7 0 12-3 16-7-2 9-6 15-13 21h34c-7-6-11-12-13-21 4 4 9 7 16 7 12 0 22-9 22-22C92 38 62 22 50 4z"/>
+    <text x="50" y="65" text-anchor="middle" font-family="Georgia, serif" font-size="21" font-weight="700" letter-spacing=".6" fill="#1d2430">ACE</text>
+  </g>
+  <script>
+    if (new URLSearchParams(location.search).get('pad')) document.getElementById('mark').setAttribute('transform', 'translate(512 525) scale(5.2) translate(-50 -50)');
+  </script>
+</svg>
+</body></html>
