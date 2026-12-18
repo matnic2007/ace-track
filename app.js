@@ -923,7 +923,10 @@ function buildDemo() {
   return out;
 }
 
-if (new URLSearchParams(location.search).has('demo')) {
+if (new URLSearchParams(location.search).has('demo') && !PRACTICE) {
+  // Practice patrons never go into the real app: the old ?demo link now opens Ace Practice instead.
+  location.replace(new URL('practice/', document.baseURI).href);
+} else if (new URLSearchParams(location.search).has('demo')) {
   history.replaceState(null, '', location.pathname); // so a reload doesn't load it again
   (async () => {
     if (state.patrons.length && !await confirmBox('Load practice patrons?',
