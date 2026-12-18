@@ -3,7 +3,7 @@
 App address: **https://matnic2007.github.io/ace-track/**
 
 The iPad needs internet only during this setup. After Part 2 it can stay in airplane mode for good.
-Patron names and payouts are stored only on the iPad and erased every day at 5:00 AM. Nothing is ever sent anywhere.
+Patron names and payouts are stored only on the iPad and erased every day at 05:00. Nothing is ever sent anywhere.
 
 ---
 
@@ -26,7 +26,7 @@ Patron names and payouts are stored only on the iPad and erased every day at 5:0
 **Before going offline:**
 
 1. **Settings → General → Software Update:** install any update now.
-2. **Settings → General → Date & Time:** turn on *Set Automatically* and check the time zone is **Edmonton (Mountain)**. The time matters: the app erases at 5:00 AM and refuses payout times in the future.
+2. **Settings → General → Date & Time:** turn on *Set Automatically* and check the time zone is **Edmonton (Mountain)**. The time matters: the app erases at 05:00 and refuses payout times in the future.
 3. **Settings → Display & Brightness → Auto-Lock:** set to **Never** if the iPad stays plugged in at the cage.
 
 **What "no Apple ID" means:**
@@ -89,7 +89,7 @@ Patron names and payouts are stored only on the iPad and erased every day at 5:0
 3. Close it completely and open it once more, so it runs on the new version.
 4. Turn Airplane Mode back on and start Guided Access again.
 
-Today's patrons are not lost during an update. They're only erased at 5:00 AM as usual.
+Today's patrons are not lost during an update. They're only erased at 05:00 as usual.
 
 ---
 
@@ -101,5 +101,5 @@ A separate practice app always has 50 made-up patrons to play with:
 - Open it in Safari on any phone or iPad, then Share → **Add to Home Screen**. It gets its own green **Ace Practice** icon.
 - A green **Practice** banner shows across the top, so it can't be mistaken for the real log.
 - Its patrons are kept completely apart from the real Ace Track app.
-- **Start over** in the banner brings back a fresh set of 50 practice patrons. A fresh set also loads every day after 5:00 AM.
+- **Start over** in the banner brings back a fresh set of 50 practice patrons. A fresh set also loads every day after 05:00.
 - Don't install Ace Practice on the cage iPad.

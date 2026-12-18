@@ -5,8 +5,8 @@
 
    - Everything lives only on this iPad. The page's security policy blocks
      every network request, so nothing can be sent anywhere.
-   - A "gaming day" runs from 9:00 AM to 5:00 AM the next morning.
-     At 5:00 AM every patron name and payout is erased.
+   - A "gaming day" runs from 09:00 to 05:00 the next morning (24-hour clock, as the casino uses).
+     At 05:00 every patron name and payout is erased.
    ========================================================================= */
 
 const CONFIG = {
@@ -58,7 +58,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const money = cents => '$' + (cents / 100).toLocaleString('en-US', {
   minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2,
 });
-const fmtTime = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const fmtTime = t => { const d = new Date(t); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };   // 24-hour clock, e.g. 21:45
 const cleanName = s => s.trim().replace(/\s+/g, ' ');
 const typeLabel = t => (TYPES[t] || TYPES.jackpot).label;
 
@@ -265,44 +265,39 @@ function cardHtml({ p, total, entries, status }) {
 }
 
 /* ---------- time entry ---------- */
-// Turn typed digits ("945", "1230") into a time inside today's gaming day.
-// AM/PM is picked automatically (the most recent one that has already happened) unless set.
-function resolveTime(digits, mer) {
+// Turn typed 24-hour digits into a time inside today's gaming day:
+// "2145" → 21:45, "945" → 09:45, "130" or "0130" → 01:30 (after midnight).
+function resolveTime(digits) {
   if (!digits) return null;
-  if (digits.length < 3) return { error: 'Type the hour and the minutes — e.g. 9 4 5 for 9:45.' };
+  if (digits.length < 3) return { error: 'Type the hour and the minutes — e.g. 2 1 4 5 for 21:45.' };
   const h = Number(digits.slice(0, -2));
   const m = Number(digits.slice(-2));
-  if (m > 59 || h > 23) return { error: 'That isn’t a real time — check the numbers.' };
-
-  let hours;
-  if (h === 0 || h > 12) hours = [h];                       // 24-hour clock typed, e.g. 1430
-  else hours = mer === 'AM' ? [h % 12] : mer === 'PM' ? [h % 12 + 12] : [h % 12, h % 12 + 12];
+  if (m > 59 || h > 23) return { error: 'That isn’t a real time — check the numbers (24-hour clock).' };
 
   const { start, end } = gamingDayBounds(state.day);
-  const now = Date.now();
-  const cands = hours.map(H => {
-    const d = new Date(start);
-    if (H < CONFIG.dayStartHour) d.setDate(d.getDate() + 1); // after midnight
-    d.setHours(H, m, 0, 0);
-    return d.getTime();
-  });
-  const happened = cands.filter(t => t <= now + FUTURE_SLACK);
-  const ts = happened.length ? Math.max(...happened) : Math.min(...cands);
-  const r = { ts, mer: new Date(ts).getHours() >= 12 ? 'PM' : 'AM' };
-  if (ts < start.getTime() || ts >= end.getTime()) r.error = 'That time is outside today’s gaming day (9 AM – 5 AM).';
-  else if (ts > now + FUTURE_SLACK) r.error = 'That time hasn’t happened yet — check AM / PM.';
+  const d = new Date(start);
+  if (h < CONFIG.dayStartHour) d.setDate(d.getDate() + 1);   // 00:00–08:59 is after midnight
+  d.setHours(h, m, 0, 0);
+  const ts = d.getTime();
+  const r = { ts };
+  if (ts < start.getTime() || ts >= end.getTime()) r.error = `That time is outside today’s gaming day (${fmtTime(start)} – ${fmtTime(end)}).`;
+  else if (ts > Date.now() + FUTURE_SLACK) r.error = 'That time hasn’t happened yet — check the numbers.';
   return r;
 }
 
+// Has the whole time been typed? Four digits, or three that can't grow into a 4-digit time
+// (after "214" the user may still be typing "2145", so wait before showing an error).
+const timeDone = d => d.length === 4 || (d.length === 3 && Number(d.slice(0, 2)) > 23);
+
 /* ---------- add a payout ---------- */
-let logCtx = null; // { pid, type, machine, time, mer, amt, field, tried }
+let logCtx = null; // { pid, type, machine, time, amt, field, tried }
 
 const needsMachine = () => TYPES[logCtx.type].machine;
 const fieldsFor = () => (needsMachine() ? ['machine', 'time', 'amount'] : ['time', 'amount']);
 
 function missingField() {
   if (needsMachine() && !logCtx.machine) return 'machine';
-  const t = resolveTime(logCtx.time, logCtx.mer);
+  const t = resolveTime(logCtx.time);
   if (!t || t.error) return 'time';
   if (amtCents(logCtx.amt) <= 0) return 'amount';
   return null;
@@ -310,7 +305,7 @@ function missingField() {
 
 function openLog(pid) {
   if (checkRollover()) return;
-  logCtx = { pid, type: 'jackpot', machine: '', time: '', mer: null, amt: '', field: 'machine', tried: false };
+  logCtx = { pid, type: 'jackpot', machine: '', time: '', amt: '', field: 'machine', tried: false };
   updateLog();
   $('#logDialog').showModal();
   $('#logSubmit').blur();
@@ -339,7 +334,6 @@ function keypad(key) {
     if (key === 'back') v = v.slice(0, -1);
     else if (/^\d$/.test(key) && v.length < max) v += key;
     logCtx[f] = v;
-    if (f === 'time' && key === 'back' && !v) logCtx.mer = null;
     return updateLog();
   }
   let a = logCtx.amt;
@@ -381,15 +375,13 @@ function updateLog() {
   $('#amountNum').textContent = withMachine ? '4.' : '3.';
   {
     $('#timeLabel').textContent = TYPES[logCtx.type].timeLabel;
-    const t = resolveTime(logCtx.time, logCtx.mer);
+    const t = resolveTime(logCtx.time);
     const d = logCtx.time;
     $('#logTime').textContent = !d ? '—'
       : t && !t.error ? fmtTime(t.ts)
-      : d.length > 2 ? d.slice(0, -2) + ':' + d.slice(-2) : d;
+      : d.length > 2 ? (timeDone(d) ? d.slice(0, -2).padStart(2, '0') : d.slice(0, -2)) + ':' + d.slice(-2) : d;
     $('#timeField').classList.toggle('active', logCtx.field === 'time');
-    $('#timeField').classList.toggle('missing', showMissing('time') || !!(t && t.error && d.length >= 3));
-    const mer = logCtx.mer || (t && !t.error ? t.mer : null);
-    document.querySelectorAll('#ampmSeg button').forEach(b => b.classList.toggle('on', b.dataset.mer === mer));
+    $('#timeField').classList.toggle('missing', showMissing('time') || !!(t && t.error && timeDone(d)));
   }
 
   // Amount
@@ -407,14 +399,14 @@ function updateLog() {
   // One message, most important first.
   const warn = $('#logWarn');
   const show = (cls, text) => { warn.hidden = false; warn.className = 'log-warn ' + cls; warn.textContent = text; };
-  const t = resolveTime(logCtx.time, logCtx.mer);
+  const t = resolveTime(logCtx.time);
   const g = gCount(p);
   const blocked = overLimit(p, cents);
   if (blocked) show('over', `${g ? p.name + ' is only ' + g + 'G' : p.name + ' has no G\'s signed off'} — can't be paid over ${money(R)} today without all 3 G's. `
     + (before < R ? `The most that can be paid now is ${money(R - before)}.` : `Already at ${money(before)}.`));
-  else if (t && t.error && (logCtx.time.length >= 3 || logCtx.tried)) show('over', t.error);
+  else if (t && t.error && (timeDone(logCtx.time) || logCtx.tried)) show('over', t.error);
   else if (logCtx.tried && miss === 'machine') show('over', 'Enter the machine #.');
-  else if (logCtx.tried && miss === 'time') show('over', `Enter the ${TYPES[logCtx.type].timeLabel.toLowerCase()} — hour and minutes, e.g. 9 4 5.`);
+  else if (logCtx.tried && miss === 'time') show('over', `Enter the ${TYPES[logCtx.type].timeLabel.toLowerCase()} — hour and minutes, e.g. 2 1 4 5 for 21:45.`);
   else if (!g && before >= P) show('over', `${p.name} is a PTR — still waiting for G sign-off.`);
   else if (!g && before < P && after >= P) show('over', `This makes ${p.name} a PTR (${money(P)}+ today). A manager will need to sign off G's.`);
   else if (R && before <= R && after > R) show('', `This puts ${p.name} (3G) over ${money(R)} today.`);
@@ -468,7 +460,7 @@ function commitLog() {
   const entry = {
     id: uid(), patronId: pid, type: logCtx.type, cents,
     machine: withMachine ? logCtx.machine : '',
-    time: resolveTime(logCtx.time, logCtx.mer).ts,
+    time: resolveTime(logCtx.time).ts,
     loggedAt: now,
   };
   state.entries.push(entry);
@@ -772,10 +764,6 @@ $('#typeSeg').addEventListener('click', e => { const b = e.target.closest('[data
 $('#machineField').addEventListener('click', () => setField('machine'));
 $('#timeField').addEventListener('click', () => setField('time'));
 $('#amountField').addEventListener('click', () => setField('amount'));
-$('#ampmSeg').addEventListener('click', e => {
-  const b = e.target.closest('[data-mer]');
-  if (b) { logCtx.mer = b.dataset.mer; updateLog(); }
-});
 $('#logDialog').addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (/^[\d.]$/.test(e.key)) { e.preventDefault(); keypad(e.key); }
