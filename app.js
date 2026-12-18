@@ -647,7 +647,10 @@ function openDetail(pid) {
     status = `<div class="sum-text">Reached ${money(P)} — waiting for G sign-off</div>
       <button type="button" class="btn sign small" data-ggg="${p.id}">Sign off G's</button>`;
   } else {
-    status = `<div class="sum-text">${money(P - total)} away from a PTR (${money(P)})</div>`;
+    // Supervisors can sign off G's early, before the patron reaches the PTR.
+    status = `<div class="sum-text">${money(P - total)} away from a PTR (${money(P)})
+        <small>A supervisor can sign off G's early if needed</small></div>
+      <button type="button" class="btn ghost small" data-ggg="${p.id}">Sign off G's</button>`;
   }
   $('#detailSummary').innerHTML = `<div class="summary st-${st}">
       <div class="sum-top"><div><div class="sum-label">Total today</div><div class="sum-total">${money(total)}</div></div>${pill}</div>
