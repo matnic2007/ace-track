@@ -67,6 +67,15 @@ p { margin: 0 0 12px; }
   background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px;
   padding: 10px 16px; margin-bottom: 12px; color: var(--muted); text-align: center;
 }
+/* Practice app: green strip so nobody mistakes it for the real log. */
+.practice-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left;
+  background: rgba(63,185,122,.14); border-color: rgba(63,185,122,.55); color: #bfe9d2; padding: 6px 8px 6px 16px; font-size: 16px;
+}
+.practice-banner b { color: #3fb97a; text-transform: uppercase; letter-spacing: 1px; }
+.practice-banner .btn.small { height: 38px; font-size: 15px; flex: none; }
+body.practice .topbar { border-bottom-color: rgba(63,185,122,.6); }
+@media (max-height: 500px) and (orientation: landscape) { .practice-banner { padding: 3px 6px 3px 12px; margin-bottom: 8px; font-size: 14px; } .practice-banner .btn.small { height: 32px; } }
 
 /* ---------- Toolbar ---------- */
 .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }

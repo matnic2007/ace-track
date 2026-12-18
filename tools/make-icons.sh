@@ -10,5 +10,7 @@ draw "$TMP/full.png" ""
 draw "$TMP/pad.png" "?pad=1"
 for s in 120 152 167 180 192 512; do sips -s format png -z $s $s "$TMP/full.png" --out "icons/icon-$s.png" >/dev/null; done
 sips -s format png -z 512 512 "$TMP/pad.png" --out icons/maskable-512.png >/dev/null
+draw "$TMP/practice.png" "?practice=1"
+for s in 120 152 167 180 192 512; do sips -s format png -z $s $s "$TMP/practice.png" --out "icons/practice-$s.png" >/dev/null; done
 rm -rf "$TMP"
 ls -l icons

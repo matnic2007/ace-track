@@ -93,8 +93,13 @@ Today's patrons are not lost during an update. They're only erased at 5:00 AM as
 
 ---
 
-## Practice / training
+## Practice / training — the Ace Practice app
 
-On any computer or phone with internet, open
-**https://matnic2007.github.io/ace-track/?demo**
-to load 50 made-up patrons to practise with. Don't do this on the cage iPad.
+A separate practice app always has 50 made-up patrons to play with:
+**https://matnic2007.github.io/ace-track/practice/**
+
+- Open it in Safari on any phone or iPad, then Share → **Add to Home Screen**. It gets its own green **Ace Practice** icon.
+- A green **Practice** banner shows across the top, so it can't be mistaken for the real log.
+- Its patrons are kept completely apart from the real Ace Track app.
+- **Start over** in the banner brings back a fresh set of 50 practice patrons. A fresh set also loads every day after 5:00 AM.
+- Don't install Ace Practice on the cage iPad.

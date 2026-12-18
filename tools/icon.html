@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- Home-screen icon source. tools/make-icons.sh screenshots this at each size.
-     ?pad=1 draws a smaller spade (for Android "maskable" icons that get cropped to a circle). -->
+     ?pad=1 draws a smaller spade (for Android "maskable" icons that get cropped to a circle).
+     ?practice=1 draws the green Ace Practice icon. -->
 <html><head><meta charset="utf-8"><style>
   html, body { margin: 0; padding: 0; background: #1d2430; overflow: hidden; }
   svg { display: block; width: 100vw; height: 100vh; }
@@ -26,8 +27,16 @@
     <path fill="url(#shine)" d="M50 4C38 22 8 38 8 60c0 13 10 22 22 22 7 0 12-3 16-7-2 9-6 15-13 21h34c-7-6-11-12-13-21 4 4 9 7 16 7 12 0 22-9 22-22C92 38 62 22 50 4z"/>
     <text x="50" y="65" text-anchor="middle" font-family="Georgia, serif" font-size="21" font-weight="700" letter-spacing=".6" fill="#1d2430">ACE</text>
   </g>
+  <text id="label" x="512" y="935" text-anchor="middle" font-family="Georgia, serif" font-size="96" font-weight="700" letter-spacing="10" fill="#f0d08a" display="none">PRACTICE</text>
   <script>
-    if (new URLSearchParams(location.search).get('pad')) document.getElementById('mark').setAttribute('transform', 'translate(512 525) scale(5.2) translate(-50 -50)');
+    const q = new URLSearchParams(location.search);
+    if (q.get('practice')) {   // Ace Practice: green felt background and a label, so it can't be mistaken for the real app
+      const st = document.querySelectorAll('#bg stop');
+      st[0].setAttribute('stop-color', '#2f6b4f'); st[1].setAttribute('stop-color', '#123726');
+      document.getElementById('label').removeAttribute('display');
+      document.getElementById('mark').setAttribute('transform', 'translate(512 455) scale(6.0) translate(-50 -50)');
+    }
+    if (q.get('pad')) document.getElementById('mark').setAttribute('transform', 'translate(512 525) scale(5.2) translate(-50 -50)');
   </script>
 </svg>
 </body></html>

@@ -1,0 +1,15 @@
+{
+  "name": "Ace Practice",
+  "short_name": "Ace Practice",
+  "description": "Practice copy of Ace Track with made-up patrons.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1d2430",
+  "theme_color": "#1d2430",
+  "icons": [
+    { "src": "../icons/practice-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "../icons/practice-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

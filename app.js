@@ -40,7 +40,9 @@ const LEVELS = {
 };
 const LEGEND = ['ptr', 'g1', 'g2', 'g3', 'warn'];
 
-const STORE_KEY = 'acetrack.v1';   // patron data: erased at end of gaming day
+// The practice app (…/ace-track/practice/) runs the same code with 50 made-up patrons, kept apart from real data.
+const PRACTICE = /\/practice(\/(index\.html)?)?$/.test(location.pathname);
+const STORE_KEY = PRACTICE ? 'acetrack-practice.v1' : 'acetrack.v1';   // patron data: erased at end of gaming day
 const PREFS_KEY = 'aceprefs.v1';   // screen preferences only (sort, tile size)
 const P = CONFIG.ptrAt * 100;      // cents
 const PW = CONFIG.ptrWarnAt * 100;
@@ -99,7 +101,10 @@ function load() {
 }
 function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
 function eraseStorage() {
-  Object.keys(localStorage).filter(k => k.startsWith('acetrack')).forEach(k => localStorage.removeItem(k));
+  // Each app wipes only its own records: the real app every real Ace Track key, practice only its own.
+  if (PRACTICE) return localStorage.removeItem(STORE_KEY);
+  Object.keys(localStorage).filter(k => k.startsWith('acetrack') && !k.startsWith('acetrack-practice'))
+    .forEach(k => localStorage.removeItem(k));
 }
 localStorage.removeItem('acestaff.v1'); // staff names are no longer collected
 
@@ -108,18 +113,19 @@ try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS_KEY)) }; } ca
 const savePrefs = () => localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
 
 let state = load();
+if (PRACTICE && !state.patrons.length) { state = buildDemo(); save(); }   // practice app always has patrons
 let levelFilter = '';
 
 function checkRollover() {
   if (state.day === gamingDayKey()) return false;
   eraseStorage();
-  state = emptyState();
+  state = PRACTICE ? buildDemo() : emptyState();
   save();
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
   $('#search').value = '';
   levelFilter = '';
   render();
-  toast('The gaming day ended — all patron records were erased.');
+  toast(PRACTICE ? 'New practice day — 50 fresh practice patrons loaded.' : 'The gaming day ended — all patron records were erased.');
   return true;
 }
 
@@ -171,8 +177,8 @@ let offlineReady = false;
 async function checkOfflineReady() {
   if (!('serviceWorker' in navigator) || !window.caches) return;
   try {
-    const files = ['./', 'index.html', 'app.js', 'app.css', 'manifest.webmanifest', 'icons/icon-180.png'];
-    const hits = await Promise.all(files.map(f => caches.match(new URL(f, location.href).href, { ignoreSearch: true })));
+    const files = ['./', 'index.html', 'app.js', 'app.css', 'manifest.webmanifest', 'icons/icon-180.png', ...(PRACTICE ? ['practice/'] : [])];
+    const hits = await Promise.all(files.map(f => caches.match(new URL(f, document.baseURI).href, { ignoreSearch: true })));
     offlineReady = !!navigator.serviceWorker.controller && hits.every(Boolean);
     if (!offlineReady) {
       const reg = await navigator.serviceWorker.getRegistration();
@@ -924,4 +930,16 @@ if (new URLSearchParams(location.search).has('demo')) {
     render();
     toast('50 practice patrons loaded.');
   })();
+}
+
+/* ---------- practice app ---------- */
+if (PRACTICE) {
+  document.body.classList.add('practice');
+  $('.brand-name').textContent = 'Ace Practice';
+  $('#practiceBanner').hidden = false;
+  $('#practiceReset').addEventListener('click', async () => {
+    if (!await confirmBox('Start practice over?', 'Throws away what you practised and loads 50 fresh practice patrons.', 'Start over')) return;
+    state = buildDemo(); save(); render();
+    toast('50 fresh practice patrons loaded.');
+  });
 }

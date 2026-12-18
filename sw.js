@@ -1,11 +1,14 @@
 // Ace Track service worker: caches the app so it runs with no network at all.
 // Network first, cache as fallback: in airplane mode the network fails instantly
 // and the cached copy is used; if the iPad is ever online, it refreshes the cache.
-const CACHE = 'acetrack-v14';
+const CACHE = 'acetrack-v15';
 const ASSETS = [
   './', './index.html', './app.css', './app.js', './manifest.webmanifest',
   './icons/icon-120.png', './icons/icon-152.png', './icons/icon-167.png', './icons/icon-180.png',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png',
+  './practice/', './practice/index.html', './practice/manifest.webmanifest',
+  './icons/practice-120.png', './icons/practice-152.png', './icons/practice-167.png', './icons/practice-180.png',
+  './icons/practice-192.png', './icons/practice-512.png',
 ];
 // Always ask the server, never the browser's short-term file cache, so an update never mixes old and new files.
 const fresh = url => new Request(url, { cache: 'no-cache' });
