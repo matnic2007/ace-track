@@ -108,8 +108,14 @@ p { margin: 0 0 12px; }
 .chip .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
 .chip.zero { opacity: .5; }
 .chip.on { border-color: var(--c, var(--gold)); background: var(--panel-2); box-shadow: 0 0 0 3px rgba(236,198,126,.2); }
-.chip.st-ptr:not(.zero) { border-color: var(--c); animation: pulse 1.6s ease-in-out infinite; }
-@keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(229,72,77,.22); } }
+/* PTR pulse: a fixed glow that fades in and out. Fading (opacity) is cheap for the iPad to draw,
+   unlike growing a shadow every frame, so scrolling stays smooth. */
+.chip.st-ptr:not(.zero) { border-color: var(--c); position: relative; }
+.chip.st-ptr:not(.zero)::after, .tile.st-ptr::after {
+  content: ''; position: absolute; inset: -3px; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 0 0 6px rgba(229,72,77,.28); opacity: 0; animation: pulse 1.6s ease-in-out infinite; will-change: opacity;
+}
+@keyframes pulse { 50% { opacity: 1; } }
 
 /* ---------- Bird's-eye tiles ---------- */
 .grid.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -121,7 +127,6 @@ p { margin: 0 0 12px; }
 .tile::before { content: ''; position: absolute; inset: 0; border-radius: 11px; background: var(--c); opacity: .14; pointer-events: none; }
 .tile.st-ok { border-color: var(--line); }
 .tile.st-ok::before { opacity: 0; }
-.tile.st-ptr { animation: pulse 1.6s ease-in-out infinite; }
 .tile:active { transform: scale(.97); }
 .tname {
   position: relative; font-weight: 700; font-size: 17px; line-height: 1.15;
@@ -172,8 +177,18 @@ p { margin: 0 0 12px; }
 /* ---------- Dialogs ---------- */
 dialog.sheet {
   border: 1px solid var(--line); border-radius: 24px; padding: 0; background: var(--panel); color: var(--text);
-  width: min(960px, calc(100vw - 24px)); max-height: calc(100vh - 24px);
+  width: min(960px, calc(100vw - 24px)); max-height: calc(100dvh - 24px);
+  overscroll-behavior: contain;
 }
+/* While a screen is open: freeze the page behind it and pause the pulsing, so only the open screen scrolls. */
+html:has(dialog[open]) { overflow: hidden; }
+html:has(dialog[open]) body { overflow: hidden; }
+html:has(dialog[open]) .tile::after, html:has(dialog[open]) .chip::after { animation: none; opacity: 0; }
+
+/* Patron screen and full list: the screen itself stays put; only the payout list scrolls. */
+#detailDialog[open], #activityDialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+#detailDialog .sheet-body, #activityDialog .sheet-body { flex: 1 1 auto; min-height: 0; }
+#detailEntries, #activityEntries { flex: 0 1 auto; min-height: 100px; max-height: none; }
 dialog.sheet.narrow { width: min(600px, calc(100vw - 24px)); }
 dialog::backdrop { background: rgba(10,13,18,.7); }
 .sheet-body { padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; }
@@ -243,6 +258,7 @@ dialog::backdrop { background: rgba(10,13,18,.7); }
 .keypad button[data-key]:active { background: var(--line); }
 .keypad button[data-key]:disabled { opacity: .3; }
 .log-submit { grid-column: 1 / -1; height: 76px; font-size: 24px; }
+.log-submit.blocked { background: var(--ptr); color: #fff; }
 
 .detail-total { font-size: 40px; font-weight: 750; }
 .detail-total .muted { font-size: 18px; font-weight: 400; }
@@ -254,7 +270,7 @@ dialog::backdrop { background: rgba(10,13,18,.7); }
 .ggg-box .gs { display: block; font-size: 15px; color: var(--muted); margin-top: 4px; }
 .ggg-actions { display: flex; gap: 8px; }
 
-.entries { list-style: none; margin: 0; padding: 0; max-height: 44vh; overflow: auto; border: 1px solid var(--line); border-radius: 16px; }
+.entries { list-style: none; margin: 0; padding: 0; max-height: 44vh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 16px; }
 .entries li { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-bottom: 1px solid var(--line); }
 .entries li:last-child { border-bottom: 0; }
 .entries .t { color: var(--muted); font: 16px var(--sans); width: 82px; flex: none; }
@@ -347,7 +363,7 @@ dialog.alert p { font-size: 21px; }
 .sheet-foot { display: flex; justify-content: space-between; padding-top: 2px; }
 .link { border: 0; background: none; color: var(--muted); font-size: 17px; padding: 10px 4px; text-decoration: underline; text-underline-offset: 4px; }
 .link.danger { color: #ff8a8d; }
-#detailEntries { max-height: 32vh; }
+
 
 /* ================= Phones =================
    Upright phone: everything stacks, payout screen fills the screen with the keypad in reach.
@@ -502,6 +518,12 @@ dialog.alert p { font-size: 21px; }
   #detailEntries { grid-column: 2; grid-row: 2 / 4; max-height: calc(100dvh - 120px); }
   #detailDialog .sheet-foot { grid-column: 1 / -1; grid-row: 4; }
   .summary { padding: 10px 14px; gap: 8px; }
+  #detailDialog .eyebrow { display: none; }
+  #detailLog { height: 46px; }
+  .sum-status { flex-wrap: nowrap; }
+  .sum-actions .btn.small, .sum-status .btn.small { height: 36px; padding: 0 12px; font-size: 14px; }
+  #detailDialog .sheet-foot { padding-top: 0; }
+  #detailDialog .link { padding: 4px; font-size: 15px; }
   .sum-total { font-size: 32px; }
   .level-pill { font-size: 15px; padding: 5px 12px; }
   .sum-status { padding-top: 8px; }

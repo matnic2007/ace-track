@@ -3,7 +3,7 @@
 App address: **https://matnic2007.github.io/ace-track/**
 
 The iPad needs internet only during this setup. After Part 2 it can stay in airplane mode for good.
-Customer names and payouts are stored only on the iPad and erased every day at 5:00 AM. Nothing is ever sent anywhere.
+Patron names and payouts are stored only on the iPad and erased every day at 5:00 AM. Nothing is ever sent anywhere.
 
 ---
 
@@ -47,7 +47,7 @@ Customer names and payouts are stored only on the iPad and erased every day at 5
 5. **Test it offline:**
    - Turn on **Airplane Mode**, and make sure Wi-Fi and Bluetooth are off.
    - Swipe up to close Ace Track completely, then open it again from the home screen.
-   - The badge should say **Offline ✓**. Add a test customer, then remove it (tap the name → Remove customer).
+   - The badge should say **Offline ✓**. Add a test patron, then remove it (tap the name → Remove patron).
 
 > Records only live inside the home-screen app. Anything typed into Safari's copy is separate, so always use the home-screen icon.
 
@@ -89,7 +89,7 @@ Customer names and payouts are stored only on the iPad and erased every day at 5
 3. Close it completely and open it once more, so it runs on the new version.
 4. Turn Airplane Mode back on and start Guided Access again.
 
-Today's customers are not lost during an update. They're only erased at 5:00 AM as usual.
+Today's patrons are not lost during an update. They're only erased at 5:00 AM as usual.
 
 ---
 
@@ -97,4 +97,4 @@ Today's customers are not lost during an update. They're only erased at 5:00 AM 
 
 On any computer or phone with internet, open
 **https://matnic2007.github.io/ace-track/?demo**
-to load 50 made-up customers to practise with. Don't do this on the cage iPad.
+to load 50 made-up patrons to practise with. Don't do this on the cage iPad.

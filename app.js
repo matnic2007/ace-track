@@ -6,15 +6,15 @@
    - Everything lives only on this iPad. The page's security policy blocks
      every network request, so nothing can be sent anywhere.
    - A "gaming day" runs from 9:00 AM to 5:00 AM the next morning.
-     At 5:00 AM every customer name and payout is erased.
+     At 5:00 AM every patron name and payout is erased.
    ========================================================================= */
 
 const CONFIG = {
   dayStartHour: 9,     // casino opens (gaming day starts)
-  dayEndHour: 5,       // gaming day ends next morning; customer records are erased
+  dayEndHour: 5,       // gaming day ends next morning; patron records are erased
   ptrAt: 5000,         // dollars in one gaming day: PTR, needs G sign-off
   ptrWarnAt: 4000,     // dollars: tile turns yellow ("close to PTR")
-  reportAt: 10000,     // dollars: one-time "over $10,000" alert. Set to 0 to turn off.
+  reportAt: 10000,     // dollars: nobody can be paid over this in one gaming day unless all 3 G's are signed off
   minLog: 500,         // dollars: payouts under this get a "not normally logged" note
                        // (still to be confirmed: $500 or $1,000)
   // The three G's a manager can sign off (one, two or all three).
@@ -29,7 +29,7 @@ const TYPES = {
   cashcall: { label: 'Cash call', machine: false, timeLabel: 'Time of cash call' },
 };
 
-// Customer colour levels (colours live in app.css as .st-<key>).
+// Patron colour levels (colours live in app.css as .st-<key>).
 const LEVELS = {
   ptr:  'Needs G sign-off',
   g1:   '1G',
@@ -40,7 +40,7 @@ const LEVELS = {
 };
 const LEGEND = ['ptr', 'g1', 'g2', 'g3', 'warn'];
 
-const STORE_KEY = 'acetrack.v1';   // customer data: erased at end of gaming day
+const STORE_KEY = 'acetrack.v1';   // patron data: erased at end of gaming day
 const PREFS_KEY = 'aceprefs.v1';   // screen preferences only (sort, tile size)
 const P = CONFIG.ptrAt * 100;      // cents
 const PW = CONFIG.ptrWarnAt * 100;
@@ -119,7 +119,7 @@ function checkRollover() {
   $('#search').value = '';
   levelFilter = '';
   render();
-  toast('The gaming day ended — all customer records were erased.');
+  toast('The gaming day ended — all patron records were erased.');
   return true;
 }
 
@@ -152,7 +152,7 @@ function renderHeader() {
 
   const mins = Math.max(0, Math.round((end - now) / 60000));
   const left = mins >= 60 ? `${Math.floor(mins / 60)}h ${pad(mins % 60)}m` : `${mins}m`;
-  $('#wipeLabel').textContent = `Customer names erase at ${fmtTime(end)} · in ${left}`;
+  $('#wipeLabel').textContent = `Patron names erase at ${fmtTime(end)} · in ${left}`;
 
   const closed = now < start;
   $('#closedBanner').hidden = !closed;
@@ -212,11 +212,11 @@ function render() {
     ? (a, b) => a.p.name.localeCompare(b.p.name)
     : (a, b) => (b.status === 'ptr') - (a.status === 'ptr') || b.last - a.last);
 
-  // Matching customers first; the "add new" card leads only when nobody matches.
+  // Matching patrons first; the "add new" card leads only when nobody matches.
   const draw = prefs.view === 'cards' ? cardHtml : tileHtml;
   let html = rows.map(draw).join('');
   if (q && !stats.some(s => s.p.name.toLowerCase() === q)) {
-    const add = `<button type="button" class="add-new${rows.length ? ' second' : ''}" data-add="1">+ Add “${esc(cleanName(raw))}”<small>${rows.length ? 'only if this is a different person' : 'as a new customer'}</small></button>`;
+    const add = `<button type="button" class="add-new${rows.length ? ' second' : ''}" data-add="1">+ Add “${esc(cleanName(raw))}”<small>${rows.length ? 'only if this is a different person' : 'as a new patron'}</small></button>`;
     html = rows.length ? html + add : add;
   }
   $('#patronList').innerHTML = html;
@@ -361,7 +361,7 @@ function updateLog() {
   $('#logName').textContent = p.name;
   $('#logNote').textContent = p.note || '';
   $('#logLevel').innerHTML = st !== 'ok' && st !== 'warn'
-    ? `<div class="level-banner st-${st}">${st === 'ptr' ? 'PTR — needs G sign-off' : gName(st) + ' customer'}</div>` : '';
+    ? `<div class="level-banner st-${st}">${st === 'ptr' ? 'PTR — needs G sign-off' : gName(st) + ' patron'}</div>` : '';
   document.querySelectorAll('#typeSeg button').forEach(b => b.classList.toggle('on', b.dataset.type === logCtx.type));
 
   // Machine # (jackpot, TITO only)
@@ -403,12 +403,15 @@ function updateLog() {
   const show = (cls, text) => { warn.hidden = false; warn.className = 'log-warn ' + cls; warn.textContent = text; };
   const t = resolveTime(logCtx.time, logCtx.mer);
   const g = gCount(p);
-  if (t && t.error && (logCtx.time.length >= 3 || logCtx.tried)) show('over', t.error);
+  const blocked = overLimit(p, cents);
+  if (blocked) show('over', `${g ? p.name + ' is only ' + g + 'G' : p.name + ' has no G\'s signed off'} — can't be paid over ${money(R)} today without all 3 G's. `
+    + (before < R ? `The most that can be paid now is ${money(R - before)}.` : `Already at ${money(before)}.`));
+  else if (t && t.error && (logCtx.time.length >= 3 || logCtx.tried)) show('over', t.error);
   else if (logCtx.tried && miss === 'machine') show('over', 'Enter the machine #.');
   else if (logCtx.tried && miss === 'time') show('over', `Enter the ${TYPES[logCtx.type].timeLabel.toLowerCase()} — hour and minutes, e.g. 9 4 5.`);
   else if (!g && before >= P) show('over', `${p.name} is a PTR — still waiting for G sign-off.`);
   else if (!g && before < P && after >= P) show('over', `This makes ${p.name} a PTR (${money(P)}+ today). A manager will need to sign off G's.`);
-  else if (R && before < R && after >= R) show('over', `This puts ${p.name} over ${money(R)} today.`);
+  else if (R && before <= R && after > R) show('', `This puts ${p.name} (3G) over ${money(R)} today.`);
   else if (!g && after >= PW && after < P) show('', `${money(P - after)} away from a PTR.`);
   else if (cents > 0 && cents < CONFIG.minLog * 100) show('', `Under ${money(CONFIG.minLog * 100)} — not normally written down. You can still save it.`);
   else warn.hidden = true;
@@ -420,10 +423,19 @@ function updateLog() {
   if (i < fields.length - 1) {
     sub.textContent = `Next: ${fields[i + 1]} ›`;
     sub.disabled = false;
+  } else if (blocked) {
+    sub.textContent = `Needs 3G — sign off G's`;   // opens the G sign-off on top of this screen
+    sub.disabled = false;
   } else {
     sub.textContent = 'Save payout';
     sub.disabled = cents <= 0;
   }
+  sub.classList.toggle('blocked', !!blocked && i === fields.length - 1);
+}
+
+// Over the daily limit without all 3 G's?
+function overLimit(p, cents) {
+  return !!R && cents > 0 && gCount(p) < 3 && totalFor(p.id) + cents > R;
 }
 
 function submitLog() {
@@ -433,6 +445,7 @@ function submitLog() {
   if (i < fields.length - 1) return setField(fields[i + 1]);
   const miss = missingField();
   if (miss) { logCtx.tried = true; return setField(miss); }
+  if (overLimit(patron(logCtx.pid), amtCents(logCtx.amt))) return openGgg(logCtx.pid);
   commitLog();
 }
 
@@ -441,6 +454,7 @@ function commitLog() {
   if (missingField()) return;
   const pid = logCtx.pid;
   const p = patron(pid);
+  if (overLimit(p, amtCents(logCtx.amt))) return;   // never save over the limit without 3G
   const before = totalFor(pid);
   const cents = amtCents(logCtx.amt);
   const now = Date.now();
@@ -461,14 +475,13 @@ function commitLog() {
   const after = before + cents;
   const g = gCount(p);
   const crossedPtr = !g && before < P && after >= P;
-  const crossedReport = R && before < R && after >= R;
+  const crossedReport = R && before <= R && after > R;
   const who = `<b>${esc(p.name)}</b>${p.note ? ' (' + esc(p.note) + ')' : ''}`;
 
   if (crossedPtr) {
     alertBox({
       title: 'PTR — G sign-off needed',
-      html: `${who} is now at <b>${money(after)}</b> today.<br>A manager needs to come over and sign off the G's.`
-        + (crossedReport ? `<br><br>This is also over ${money(R)}.` : ''),
+      html: `${who} is now at <b>${money(after)}</b> today.<br>A manager needs to come over and sign off the G's.`,
       primary: "Sign off G's now", onPrimary: () => openGgg(pid),
       secondary: 'Later',
     });
@@ -522,10 +535,13 @@ function updateGgg() {
     `<button type="button" class="check${gggCtx.checks[i] ? ' on' : ''}" data-check="${i}" role="checkbox" aria-checked="${gggCtx.checks[i]}">
       <span class="box">✓</span>${esc(label)}</button>`).join('');
   const n = gggCtx.checks.filter(Boolean).length;
+  const mustBe3 = R && totalFor(gggCtx.pid) > R;   // already over the limit: must stay 3G
   const sub = $('#gggSubmit');
-  sub.disabled = !n;
+  sub.disabled = !n || (mustBe3 && n < 3);
   sub.className = 'btn wide' + (n ? ' st-g' + n : '');
-  sub.textContent = n ? `Save — this customer is ${n}G` : 'Tick at least one G';
+  sub.textContent = !n ? 'Tick at least one G'
+    : mustBe3 && n < 3 ? `Over ${money(R)} today — all 3 G's needed`
+    : `Save — this patron is ${n}G`;
 }
 
 function submitGgg(e) {
@@ -535,20 +551,22 @@ function submitGgg(e) {
   if (!n) return;
   const p = patron(gggCtx.pid);
   p.ggg = { checks: [...gggCtx.checks], time: Date.now(), atTotal: totalFor(p.id) };
+  if (R && totalFor(p.id) > R && n < 3) return;
   save();
   $('#gggDialog').close();
   render();
   if ($('#detailDialog').open) openDetail(p.id);
+  if ($('#logDialog').open && logCtx) updateLog();   // back to the payout that needed the G's
   toast(`${p.name} is now ${n}G.`, { kind: 'st-g' + n });
 }
 
-/* ---------- customers ---------- */
+/* ---------- patrons ---------- */
 let editingPid = null;
 
 function openPatronForm(prefill = '', pid = null) {
   editingPid = pid;
   const p = pid ? patron(pid) : null;
-  $('#patronTitle').textContent = p ? 'Fix customer name' : 'New customer';
+  $('#patronTitle').textContent = p ? 'Fix patron name' : 'New patron';
   $('#patronSubmit').textContent = p ? 'Save' : 'Next: add the payout';
   $('#patronName').value = p ? p.name : cleanName(prefill);
   $('#patronNote').value = p ? p.note : '';
@@ -589,14 +607,14 @@ function submitPatron(e) {
   openLog(p.id);
 }
 
-/* ---------- customer screen & lists ---------- */
+/* ---------- patron screen & lists ---------- */
 let detailPid = null;
 
-function entryRow(e, showCustomer) {
+function entryRow(e, showPatron) {
   const p = patron(e.patronId);
   const detail = e.machine ? 'Machine ' + esc(e.machine) : '';
-  const main = showCustomer
-    ? `<span class="who"><b>${esc(p ? p.name : 'Removed customer')}</b><small>${esc(typeLabel(e.type))}${detail ? ' · ' + detail : ''}</small></span>`
+  const main = showPatron
+    ? `<span class="who"><b>${esc(p ? p.name : 'Removed patron')}</b><small>${esc(typeLabel(e.type))}${detail ? ' · ' + detail : ''}</small></span>`
     : `<span class="who"><b>${esc(typeLabel(e.type))}</b><small>${detail}</small></span>`;
   return `<li><span class="t">${fmtTime(e.time)}</span>${main}<span class="amt">${money(e.cents)}</span>
     <button type="button" class="del" data-del="${e.id}">Delete</button></li>`;
@@ -611,7 +629,7 @@ function openDetail(pid) {
   $('#detailName').textContent = p.name;
   $('#detailNote').textContent = p.note || '';
 
-  // One summary panel in the customer's colour: total, level, and what to do next.
+  // One summary panel in the patron's colour: total, level, and what to do next.
   const pill = st === 'ok' ? '' : `<span class="level-pill">${st === 'ptr' ? 'PTR' : levelName(st)}</span>`;
   let status;
   if (n) {
@@ -710,7 +728,7 @@ $('#legend').addEventListener('click', e => {
 });
 
 $('#search').addEventListener('input', render);
-// Return / the iPad keyboard's "Go" key: open the one matching customer, or add a new one.
+// Return / the iPad keyboard's "Go" key: open the one matching patron, or add a new one.
 $('#searchForm').addEventListener('submit', e => {
   e.preventDefault();
   $('#search').blur();
@@ -778,7 +796,7 @@ $('#detailRemove').addEventListener('click', async () => {
   const p = patron(detailPid);
   const n = state.entries.filter(e => e.patronId === detailPid).length;
   const ok = await confirmBox(`Remove ${p.name}?`,
-    `This removes the customer and ${n} payout${n === 1 ? '' : 's'} from today. This can't be undone.`, 'Remove');
+    `This removes the patron and ${n} payout${n === 1 ? '' : 's'} from today. This can't be undone.`, 'Remove');
   if (!ok) return;
   state.patrons = state.patrons.filter(x => x.id !== detailPid);
   state.entries = state.entries.filter(e => e.patronId !== detailPid);
@@ -789,6 +807,10 @@ $('#detailRemove').addEventListener('click', async () => {
 $('#detailSummary').addEventListener('click', async e => {
   if (!e.target.closest('#undoGgg')) return;
   const p = patron(detailPid);
+  if (R && totalFor(p.id) > R) {
+    alertBox({ title: "Can't undo", html: `<b>${esc(p.name)}</b> is over ${money(R)} today, so all 3 G's have to stay signed off.`, primary: 'OK' });
+    return;
+  }
   if (!await confirmBox('Undo G sign-off?', `${p.name} will go back to having no G's signed off.`, 'Undo sign-off')) return;
   p.ggg = null;
   save();
@@ -825,7 +847,7 @@ render();
 
 /* ---------- practice data ----------
    Open the app with "?demo" on the end of the address to load 50 made-up
-   customers for training and trying things out. Not for the live iPad. */
+   patrons for training and trying things out. Not for the live iPad. */
 function buildDemo() {
   let seed = 20261217;
   const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
@@ -843,13 +865,13 @@ function buildDemo() {
   ];
   const notes = { 3: 'red jacket', 8: 'player card ending 4471', 14: 'walker, sits at bank 6', 21: 'Oilers cap',
     27: 'with wife Shirley', 33: 'green sweater', 40: 'player card ending 0912', 46: 'cane' };
-  // Target daily total and G's signed off for each customer (most are under the PTR).
+  // Target daily total and G's signed off for each patron (most are under the PTR).
   const plan = {
     0: [5400, 0], 1: [5700, 3], 2: [5700, 1],
     3: [5200, 0], 5: [6100, 0], 9: [5000, 0], 12: [7300, 0], 18: [5600, 0], 25: [5100, 0], 37: [8200, 0],
     6: [5300, 1], 15: [6400, 1], 31: [5050, 1],
-    14: [12000, 2], 22: [5000, 2], 42: [6900, 2],
-    10: [9100, 3], 29: [5800, 3],
+    14: [9600, 2], 22: [5000, 2], 42: [6900, 2],
+    10: [11500, 3], 29: [5800, 3],
     4: [4200, 0], 11: [4500, 0], 20: [4800, 0], 34: [4050, 0], 45: [4600, 0],
   };
   const amounts = [500, 600, 650, 750, 800, 900, 1000, 1200, 1250, 1500, 1800, 2000, 2500, 3000];
@@ -895,11 +917,11 @@ function buildDemo() {
 if (new URLSearchParams(location.search).has('demo')) {
   history.replaceState(null, '', location.pathname); // so a reload doesn't load it again
   (async () => {
-    if (state.patrons.length && !await confirmBox('Load practice customers?',
-      `This replaces today's ${state.patrons.length} customer${state.patrons.length === 1 ? '' : 's'} with 50 made-up practice customers.`, 'Load practice data')) return;
+    if (state.patrons.length && !await confirmBox('Load practice patrons?',
+      `This replaces today's ${state.patrons.length} patron${state.patrons.length === 1 ? '' : 's'} with 50 made-up practice patrons.`, 'Load practice data')) return;
     state = buildDemo();
     save();
     render();
-    toast('50 practice customers loaded.');
+    toast('50 practice patrons loaded.');
   })();
 }

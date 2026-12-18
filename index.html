@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<!-- The page itself may not open any network connection: customer data can't leave the iPad. -->
+<!-- The page itself may not open any network connection: patron data can't leave the iPad. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; manifest-src 'self'; worker-src 'self'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -42,7 +42,7 @@
 <div id="closedBanner" class="banner" hidden></div>
 
 <form class="toolbar" id="searchForm" role="search" autocomplete="off">
-  <input id="search" type="search" placeholder="Type the customer's name…" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go">
+  <input id="search" type="search" placeholder="Type the patron's name…" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go">
   <button type="button" id="clearSearch" class="btn ghost" hidden>Clear</button>
   <div class="seg" id="sortSeg" role="group" aria-label="Sort">
     <button type="button" data-sort="recent" class="on">Recent</button>
@@ -52,7 +52,7 @@
     <button type="button" data-view="tiles" class="on">Small</button>
     <button type="button" data-view="cards">Large</button>
   </div>
-  <button type="button" id="newPatronBtn" class="btn primary">+ New<span class="long"> customer</span></button>
+  <button type="button" id="newPatronBtn" class="btn primary">+ New<span class="long"> patron</span></button>
 </form>
 
 <div class="legend-row">
@@ -128,15 +128,15 @@
   </div>
 </dialog>
 
-<!-- New / edit customer -->
+<!-- New / edit patron -->
 <dialog id="patronDialog" class="sheet narrow">
   <form class="sheet-body" id="patronForm" autocomplete="off">
     <div class="sheet-head">
-      <h2 id="patronTitle">New customer</h2>
+      <h2 id="patronTitle">New patron</h2>
       <button type="button" class="btn ghost" data-close>Cancel</button>
     </div>
     <label class="field">
-      <span>Customer's name</span>
+      <span>Patron's name</span>
       <input id="patronName" type="text" required autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next">
     </label>
     <label class="field">
@@ -148,12 +148,12 @@
   </form>
 </dialog>
 
-<!-- Customer screen -->
+<!-- Patron screen -->
 <dialog id="detailDialog" class="sheet narrow">
   <div class="sheet-body">
     <div class="sheet-head">
       <div>
-        <div class="eyebrow">Customer</div>
+        <div class="eyebrow">Patron</div>
         <h2 id="detailName"></h2>
         <div id="detailNote" class="muted"></div>
       </div>
@@ -165,7 +165,7 @@
     <ul id="detailEntries" class="entries"></ul>
     <div class="sheet-foot">
       <button type="button" id="detailEdit" class="link">Fix name</button>
-      <button type="button" id="detailRemove" class="link danger">Remove customer</button>
+      <button type="button" id="detailRemove" class="link danger">Remove patron</button>
     </div>
   </div>
 </dialog>
