@@ -25,7 +25,7 @@
       <path fill="url(#gold)" d="M50 4C38 22 8 38 8 60c0 13 10 22 22 22 7 0 12-3 16-7-2 9-6 15-13 21h34c-7-6-11-12-13-21 4 4 9 7 16 7 12 0 22-9 22-22C92 38 62 22 50 4z"/>
       <text x="50" y="64" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" fill="#1d2430">ACE</text>
     </svg>
-    <div class="brand-text"><span class="brand-name">Ace Track</span><span class="brand-sub">AML payout log · AGLC</span></div>
+    <div class="brand-text"><span class="brand-name">Ace Track</span></div>
   </div>
   <div class="day">
     <div id="dayLabel" class="day-label"></div>
@@ -47,7 +47,7 @@
     <button type="button" data-view="tiles" class="on">Small</button>
     <button type="button" data-view="cards">Large</button>
   </div>
-  <button type="button" id="newPatronBtn" class="btn primary">+ New customer</button>
+  <button type="button" id="newPatronBtn" class="btn primary">+ New<span class="long"> customer</span></button>
 </form>
 
 <div class="legend-row">
@@ -76,7 +76,7 @@
       <button type="button" class="btn ghost" data-close>Cancel</button>
     </div>
     <div class="step-row">
-      <span class="step-label">1. What kind?</span>
+      <span class="step-label kind-label">1. What kind?</span>
       <div class="seg type-seg" id="typeSeg" role="group" aria-label="Payout type">
         <button type="button" data-type="jackpot" class="on">Jackpot</button>
         <button type="button" data-type="tito">TITO</button>

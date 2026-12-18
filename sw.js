@@ -1,14 +1,17 @@
 // Ace Track service worker: caches the app so it runs with no network at all.
 // Network first, cache as fallback: in airplane mode the network fails instantly
 // and the cached copy is used; if the iPad is ever online, it refreshes the cache.
-const CACHE = 'acetrack-v10';
+const CACHE = 'acetrack-v12';
 const ASSETS = [
   './', './index.html', './app.css', './app.js', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png',
 ];
+// Always ask the server, never the browser's short-term file cache, so an update never mixes old and new files.
+const fresh = url => new Request(url, { cache: 'no-cache' });
+const saveAll = () => caches.open(CACHE).then(c => c.addAll(ASSETS.map(fresh)));
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(saveAll().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -22,13 +25,13 @@ self.addEventListener('activate', e => {
 // The page asks for this if it finds anything missing from the offline copy.
 self.addEventListener('message', e => {
   if (e.data !== 'prepare') return;
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.clients.claim()));
+  e.waitUntil(saveAll().then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request.url, { cache: 'no-cache' })  // by URL: a page-load request can't be copied with new options
       .then(res => {
         if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
         return res;
