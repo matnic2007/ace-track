@@ -18,8 +18,7 @@ const CONFIG = {
   minLog: 500,         // dollars: payouts under this get a "not normally logged" note
                        // (still to be confirmed: $500 or $1,000)
   // The three G's a manager can sign off (one, two or all three).
-  // TODO: replace with what each G actually stands for.
-  gggChecks: ['First G', 'Second G', 'Third G'],
+  gggChecks: ['GIN', 'SE', 'ID & INFO'],
 };
 
 // Every payout needs its exact time typed in. Jackpot and TITO also need a machine #.
@@ -108,7 +107,7 @@ function eraseStorage() {
 }
 localStorage.removeItem('acestaff.v1'); // staff names are no longer collected
 
-let prefs = { sort: 'recent', view: 'tiles' };
+let prefs = { order: 'amount', view: 'tiles' };   // order: amount (highest first), recent or az
 try { prefs = { ...prefs, ...JSON.parse(localStorage.getItem(PREFS_KEY)) }; } catch { /* defaults */ }
 const savePrefs = () => localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
 
@@ -197,7 +196,7 @@ function render() {
   const q = raw.toLowerCase();
   $('#clearSearch').hidden = !raw;
 
-  document.querySelectorAll('#sortSeg button').forEach(b => b.classList.toggle('on', b.dataset.sort === prefs.sort));
+  document.querySelectorAll('#sortSeg button').forEach(b => b.classList.toggle('on', b.dataset.sort === prefs.order));
   document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.view === prefs.view));
   $('#patronList').className = 'grid ' + prefs.view;
 
@@ -214,9 +213,11 @@ function render() {
   const rows = stats.filter(s =>
     (!levelFilter || s.status === levelFilter) &&
     (!q || s.p.name.toLowerCase().includes(q) || (s.p.note || '').toLowerCase().includes(q)));
-  rows.sort(prefs.sort === 'az'
-    ? (a, b) => a.p.name.localeCompare(b.p.name)
-    : (a, b) => (b.status === 'ptr') - (a.status === 'ptr') || b.last - a.last);
+  // Red (needs G's) always comes first; the chosen order applies within the reds and within the rest.
+  const byName = (a, b) => a.p.name.localeCompare(b.p.name);
+  const byRecent = (a, b) => b.last - a.last;
+  const byOrder = { az: byName, recent: byRecent, amount: (a, b) => b.total - a.total || byName(a, b) }[prefs.order] || byRecent;
+  rows.sort((a, b) => (b.status === 'ptr') - (a.status === 'ptr') || byOrder(a, b));
 
   // Matching patrons first; the "add new" card leads only when nobody matches.
   const draw = prefs.view === 'cards' ? cardHtml : tileHtml;
@@ -743,7 +744,7 @@ $('#clearSearch').addEventListener('click', () => { $('#search').value = ''; ren
 
 $('#sortSeg').addEventListener('click', e => {
   const b = e.target.closest('[data-sort]');
-  if (b) { prefs.sort = b.dataset.sort; savePrefs(); render(); }
+  if (b) { prefs.order = b.dataset.sort; savePrefs(); render(); }
 });
 $('#viewSeg').addEventListener('click', e => {
   const b = e.target.closest('[data-view]');

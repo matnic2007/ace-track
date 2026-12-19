@@ -1,7 +1,7 @@
 // Ace Track service worker: caches the app so it runs with no network at all.
 // Network first, cache as fallback: in airplane mode the network fails instantly
 // and the cached copy is used; if the iPad is ever online, it refreshes the cache.
-const CACHE = 'acetrack-v18';
+const CACHE = 'acetrack-v19';
 const ASSETS = [
   './', './index.html', './app.css', './app.js', './manifest.webmanifest',
   './icons/icon-120.png', './icons/icon-152.png', './icons/icon-167.png', './icons/icon-180.png',

@@ -388,8 +388,10 @@ dialog.alert p { font-size: 21px; }
   .brand-name { font-size: 21px; }
   .net { font-size: 12px; padding: 6px 10px; }
 
-  /* Search on its own line; sort, size and "+ New" share the next line. */
-  .toolbar { display: grid; grid-template-columns: auto auto 1fr; gap: 8px; }
+  /* Search on its own line, then the sort buttons, then size and "+ New". */
+  .toolbar { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+  #sortSeg { grid-column: 1 / -1; }
+  #sortSeg button { flex: 1; }
   #search { grid-column: 1 / -1; height: 52px; font-size: 20px; padding: 0 18px; }
   #clearSearch { grid-column: 1 / -1; height: 44px; }
   .seg { padding: 3px; }
